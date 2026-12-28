@@ -4,16 +4,16 @@ An Android-first face-shape and hairstyle guidance app, built with Kotlin, Jetpa
 
 ## Current implementation
 
-- Import a face photo from the Android photo picker.
+- Import a face photo from the Android system picker.
 - Detect a face using on-device ML Kit face detection.
 - Draw detected facial contour and feature landmark points over the photo.
-- Produce an explainable, rough face-shape estimate from the detected face bounding box.
-- Offer shape-oriented haircut and styling ideas.
+- Produce a rough face-shape estimate from the detected face bounding box.
+- Show a heuristic confidence indicator and shape-oriented haircut suggestions.
 - Keep processing on-device; this starter does not upload photos.
 
 ## Important capability boundaries
 
-This is an initial working slice, not a finished UMAX/Lux Max-style product. The face-shape classifier is a transparent geometric heuristic and has low confidence. It is not a validated facial-measurement model. Hairline position, hair density, hair texture, attractiveness, and medical hair-loss conditions are **not** detected in this version. The displayed style score is an experimental placeholder based on analysis confidence, not an attractiveness score. No 3D mesh reconstruction or hairstyle image generation is implemented yet; the overlay is a 2D landmark visualization.
+This is the first implementation slice, not a finished UMAX/Lux Max-style product. The face-shape classifier is a transparent geometric heuristic with low confidence, not a validated facial-measurement model. The confidence percentage describes only the heuristic's internal confidence and must not be read as an attractiveness rating. Hairline position, hair density, hair texture, medical hair-loss conditions, true 3D reconstruction, and generated hairstyle previews are **not** implemented in this version. The landmark overlay is 2D.
 
 ## Requirements
 

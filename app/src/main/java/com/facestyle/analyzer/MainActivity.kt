@@ -137,10 +137,10 @@ private fun FaceStyleApp(activity: ComponentActivity) {
                                 Text(analysis.shape.shape.displayName, color = Color.White, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
                                 Text(analysis.shape.note, color = Color.LightGray)
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text("Style presentation score", color = Color.White, modifier = Modifier.weight(1f))
-                                    Text("${analysis.styleScore}/100", color = Accent, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                    Text("Face-shape estimate confidence", color = Color.White, modifier = Modifier.weight(1f))
+                                    Text("${analysis.shapeConfidencePercent}%", color = Accent, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                                 }
-                                Text("Experimental score based on analysis availability; not an attractiveness rating.", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+                                Text("Heuristic confidence only; it is not a beauty or attractiveness score.", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
                             }
                         }
                     }

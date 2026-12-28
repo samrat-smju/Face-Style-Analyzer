@@ -17,7 +17,7 @@ data class FaceAnalysis(
     val smilingProbability: Float?,
     val leftEyeOpenProbability: Float?,
     val rightEyeOpenProbability: Float?,
-    val styleScore: Int,
+    val shapeConfidencePercent: Int,
     val recommendations: List<String>,
     val limitations: List<String>
 )
@@ -63,7 +63,6 @@ class FaceAnalyzer(context: Context) {
             FaceShape.DIAMOND -> listOf("Try textured fringe or medium-length layers.", "Styles with some temple coverage may balance the silhouette.", "Avoid overly tight sides if you want more width near the temples.")
             else -> listOf("Compare a few lengths and partings before choosing a cut.", "Use a front-facing photo with hair away from the face for better shape estimates.", "Choose a style that matches your maintenance routine.")
         }
-        val score = (65 + (estimate.confidence * 20)).toInt().coerceIn(60, 82)
         return FaceAnalysis(
             shape = estimate,
             landmarkPoints = points,
@@ -72,12 +71,12 @@ class FaceAnalyzer(context: Context) {
             smilingProbability = smilingProbability,
             leftEyeOpenProbability = leftEyeOpenProbability,
             rightEyeOpenProbability = rightEyeOpenProbability,
-            styleScore = score,
+            shapeConfidencePercent = (estimate.confidence * 100).toInt().coerceIn(0, 100),
             recommendations = recs,
             limitations = listOf(
                 "Face shape is a rough estimate from detected face bounds, not a definitive classification.",
                 "Hairline and hair density are not measured by this version of the app.",
-                "The style score is an experimental presentation metric, not an attractiveness score."
+                "This scan does not score attractiveness or personal worth."
             )
         )
     }
