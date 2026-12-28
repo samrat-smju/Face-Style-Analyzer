@@ -1,6 +1,5 @@
 package com.facestyle.analyzer
 
-import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.PointF
 import com.google.mlkit.vision.common.InputImage
@@ -22,7 +21,7 @@ data class FaceAnalysis(
     val limitations: List<String>
 )
 
-class FaceAnalyzer(context: Context) {
+class FaceAnalyzer {
     private val detector = FaceDetection.getClient(
         FaceDetectorOptions.Builder()
             .setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_ACCURATE)
@@ -55,13 +54,32 @@ class FaceAnalyzer(context: Context) {
             com.google.mlkit.vision.face.FaceContour.LOWER_LIP_BOTTOM
         )
         val points = contourTypes.flatMap { getContour(it)?.points.orEmpty() }
-        val recs = when (estimate.shape) {
-            FaceShape.ROUND -> listOf("Try textured volume on top to add visual length.", "Consider a tapered or softly angular cut.", "Avoid adding too much width at the cheeks.")
-            FaceShape.SQUARE -> listOf("Textured layers can soften strong angles if that is your preference.", "A side part or controlled fringe is worth previewing.", "Keep the neckline and side volume balanced.")
-            FaceShape.LONG -> listOf("A fringe or forward texture can visually balance face length.", "Avoid excessive height on top if you prefer a more balanced silhouette.", "Medium side volume may work well.")
-            FaceShape.HEART -> listOf("Try styles with some movement around the jaw.", "A side-swept fringe is worth previewing.", "Avoid overly heavy height at the crown.")
-            FaceShape.DIAMOND -> listOf("Try textured fringe or medium-length layers.", "Styles with some temple coverage may balance the silhouette.", "Avoid overly tight sides if you want more width near the temples.")
-            else -> listOf("Compare a few lengths and partings before choosing a cut.", "Use a front-facing photo with hair away from the face for better shape estimates.", "Choose a style that matches your maintenance routine.")
+        val recommendations = when (estimate.shape) {
+            FaceShape.ROUND -> listOf(
+                "Try textured volume on top to add visual length.",
+                "Consider a tapered or softly angular cut.",
+                "Avoid adding too much width at the cheeks."
+            )
+            FaceShape.SQUARE -> listOf(
+                "Textured layers can soften strong angles if that is your preference.",
+                "A side part or controlled fringe is worth previewing.",
+                "Keep the neckline and side volume balanced."
+            )
+            FaceShape.LONG -> listOf(
+                "A fringe or forward texture can visually balance face length.",
+                "Avoid excessive height on top if you prefer a more balanced silhouette.",
+                "Medium side volume may work well."
+            )
+            FaceShape.OVAL -> listOf(
+                "Compare a few lengths and partings before choosing a cut.",
+                "Try both textured and cleaner silhouettes to see what you prefer.",
+                "Choose a style that matches your maintenance routine."
+            )
+            FaceShape.UNDETERMINED -> listOf(
+                "Use a front-facing photo with hair away from the face for a clearer scan.",
+                "Try another photo with even lighting and the full face visible.",
+                "Treat any style suggestion as inspiration, not a rule."
+            )
         }
         return FaceAnalysis(
             shape = estimate,
@@ -72,10 +90,11 @@ class FaceAnalyzer(context: Context) {
             leftEyeOpenProbability = leftEyeOpenProbability,
             rightEyeOpenProbability = rightEyeOpenProbability,
             shapeConfidencePercent = (estimate.confidence * 100).toInt().coerceIn(0, 100),
-            recommendations = recs,
+            recommendations = recommendations,
             limitations = listOf(
                 "Face shape is a rough estimate from detected face bounds, not a definitive classification.",
-                "Hairline and hair density are not measured by this version of the app.",
+                "This version reports oval, round, square, or oblong only; it cannot reliably distinguish heart or diamond shapes.",
+                "Hairline and hair density are not measured by this version.",
                 "This scan does not score attractiveness or personal worth."
             )
         )

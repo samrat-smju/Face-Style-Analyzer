@@ -1,13 +1,13 @@
 package com.facestyle.analyzer
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.PointF
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -49,7 +50,7 @@ private fun FaceStyleApp(activity: ComponentActivity) {
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
-    val analyzer = remember { FaceAnalyzer(activity) }
+    val analyzer = remember { FaceAnalyzer() }
 
     DisposableEffect(Unit) { onDispose { analyzer.close() } }
 
@@ -58,10 +59,11 @@ private fun FaceStyleApp(activity: ComponentActivity) {
             busy = true
             error = null
             result = null
+            bitmap = null
             try {
                 val loaded = withContext(Dispatchers.IO) {
-                    activity.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
-                } ?: throw IllegalArgumentException("Could not open that image.")
+                    PhotoBitmapDecoder.decode(activity.contentResolver, uri)
+                }
                 bitmap = loaded
                 result = withContext(Dispatchers.Default) { analyzer.analyze(loaded) }
             } catch (t: Exception) {
@@ -72,7 +74,9 @@ private fun FaceStyleApp(activity: ComponentActivity) {
         }
     }
 
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+    val photoPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
         if (uri != null) analyze(uri)
     }
 
@@ -106,24 +110,58 @@ private fun FaceStyleApp(activity: ComponentActivity) {
                     }
                 }
                 item {
-                    Button(onClick = { picker.launch("image/*") }, modifier = Modifier.fillMaxWidth()) {
+                    Button(
+                        enabled = !busy,
+                        onClick = {
+                            photoPicker.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         Icon(Icons.Default.PhotoLibrary, null)
                         Spacer(Modifier.width(8.dp))
-                        Text("Choose a face photo")
+                        Text(if (busy) "Analyzing photo…" else "Choose a face photo")
                     }
                 }
                 if (busy) item {
                     LinearProgressIndicator(Modifier.fillMaxWidth())
                     Text("Mapping facial landmarks…", color = Accent)
                 }
-                error?.let { msg -> item { Text(msg, color = MaterialTheme.colorScheme.error) } }
+                error?.let { message ->
+                    item { Text(message, color = MaterialTheme.colorScheme.error) }
+                }
                 bitmap?.let { photo ->
                     item {
-                        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(22.dp)) {
-                            Box(Modifier.fillMaxWidth().heightIn(min = 280.dp), contentAlignment = Alignment.Center) {
-                                Image(photo.asImageBitmap(), contentDescription = "Selected face photo", modifier = Modifier.fillMaxWidth().heightIn(max = 440.dp))
-                                result?.let { analysis ->
-                                    LandmarkOverlay(analysis.landmarkPoints, photo.width, photo.height, Modifier.fillMaxWidth().heightIn(max = 440.dp))
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(containerColor = Panel),
+                            shape = RoundedCornerShape(22.dp)
+                        ) {
+                            Box(Modifier.fillMaxWidth().padding(12.dp)) {
+                                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                                    val imageHeight = (
+                                        maxWidth * (photo.height.toFloat() / photo.width.toFloat())
+                                    ).coerceAtMost(440.dp)
+                                    Box(
+                                        Modifier.fillMaxWidth().height(imageHeight),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Image(
+                                            photo.asImageBitmap(),
+                                            contentDescription = "Selected face photo",
+                                            modifier = Modifier.fillMaxSize(),
+                                            contentScale = ContentScale.Fit
+                                        )
+                                        result?.let { analysis ->
+                                            LandmarkOverlay(
+                                                analysis.landmarkPoints,
+                                                photo.width,
+                                                photo.height,
+                                                Modifier.fillMaxSize()
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -162,7 +200,9 @@ private fun FaceStyleApp(activity: ComponentActivity) {
                         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(22.dp)) {
                             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("WHAT THIS SCAN CAN'T TELL", color = Color(0xFFFFD28A), fontWeight = FontWeight.Bold)
-                                analysis.limitations.forEach { Text("• $it", color = Color.LightGray, style = MaterialTheme.typography.bodySmall) }
+                                analysis.limitations.forEach {
+                                    Text("• $it", color = Color.LightGray, style = MaterialTheme.typography.bodySmall)
+                                }
                             }
                         }
                     }
@@ -171,7 +211,7 @@ private fun FaceStyleApp(activity: ComponentActivity) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Face, null, tint = Accent)
                         Spacer(Modifier.width(8.dp))
-                        Text("Photos are processed on-device and are not uploaded by this starter app.", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
+                        Text("Photos are processed on-device and are not uploaded by this app.", color = Color.Gray, style = MaterialTheme.typography.bodySmall)
                     }
                 }
                 item {
@@ -183,9 +223,15 @@ private fun FaceStyleApp(activity: ComponentActivity) {
 }
 
 @Composable
-private fun LandmarkOverlay(points: List<PointF>, imageWidth: Int, imageHeight: Int, modifier: Modifier = Modifier) {
+private fun LandmarkOverlay(
+    points: List<PointF>,
+    imageWidth: Int,
+    imageHeight: Int,
+    modifier: Modifier = Modifier
+) {
     Canvas(modifier) {
         if (imageWidth <= 0 || imageHeight <= 0) return@Canvas
+        // Match ContentScale.Fit so the points stay on the displayed image, including letterboxing.
         val scale = minOf(size.width / imageWidth, size.height / imageHeight)
         val drawnWidth = imageWidth * scale
         val drawnHeight = imageHeight * scale
