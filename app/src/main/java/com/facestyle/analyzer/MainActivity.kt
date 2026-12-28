@@ -11,12 +11,10 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.*
@@ -28,7 +26,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.google.mlkit.vision.face.FaceDetector
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -58,7 +55,9 @@ private fun FaceStyleApp(activity: ComponentActivity) {
 
     fun analyze(uri: Uri) {
         scope.launch {
-            busy = true; error = null; result = null
+            busy = true
+            error = null
+            result = null
             try {
                 val loaded = withContext(Dispatchers.IO) {
                     activity.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
@@ -67,7 +66,9 @@ private fun FaceStyleApp(activity: ComponentActivity) {
                 result = withContext(Dispatchers.Default) { analyzer.analyze(loaded) }
             } catch (t: Exception) {
                 error = t.message ?: "Analysis failed. Please try another photo."
-            } finally { busy = false }
+            } finally {
+                busy = false
+            }
         }
     }
 
@@ -76,12 +77,20 @@ private fun FaceStyleApp(activity: ComponentActivity) {
     }
 
     MaterialTheme(colorScheme = darkColorScheme(
-        primary = Accent, secondary = Color(0xFFB7A5FF), background = Ink,
-        surface = Panel, onSurface = Color(0xFFEAF0FF)
+        primary = Accent,
+        secondary = Color(0xFFB7A5FF),
+        background = Ink,
+        surface = Panel,
+        onSurface = Color(0xFFEAF0FF)
     )) {
         Scaffold(containerColor = Ink, topBar = {
             TopAppBar(
-                title = { Column { Text("FACE / STYLE", fontWeight = FontWeight.Black); Text("PERSONAL STYLE LAB", style = MaterialTheme.typography.labelSmall, color = Accent) } },
+                title = {
+                    Column {
+                        Text("FACE / STYLE", fontWeight = FontWeight.Black)
+                        Text("PERSONAL STYLE LAB", style = MaterialTheme.typography.labelSmall, color = Accent)
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Ink, titleContentColor = Color.White)
             )
         }) { padding ->
@@ -97,16 +106,16 @@ private fun FaceStyleApp(activity: ComponentActivity) {
                     }
                 }
                 item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Button(onClick = { picker.launch("image/*") }, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Default.PhotoLibrary, null); Spacer(Modifier.width(8.dp)); Text("Choose photo")
-                        }
-                        OutlinedButton(onClick = { picker.launch("image/*") }, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Default.AddAPhoto, null); Spacer(Modifier.width(8.dp)); Text("Scan photo")
-                        }
+                    Button(onClick = { picker.launch("image/*") }, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Default.PhotoLibrary, null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Choose a face photo")
                     }
                 }
-                if (busy) item { LinearProgressIndicator(Modifier.fillMaxWidth()); Text("Mapping facial landmarks…", color = Accent) }
+                if (busy) item {
+                    LinearProgressIndicator(Modifier.fillMaxWidth())
+                    Text("Mapping facial landmarks…", color = Accent)
+                }
                 error?.let { msg -> item { Text(msg, color = MaterialTheme.colorScheme.error) } }
                 bitmap?.let { photo ->
                     item {
@@ -142,7 +151,8 @@ private fun FaceStyleApp(activity: ComponentActivity) {
                                 analysis.recommendations.forEachIndexed { index, tip ->
                                     Row(verticalAlignment = Alignment.Top) {
                                         Text("0${index + 1}", color = Accent, fontWeight = FontWeight.Bold)
-                                        Spacer(Modifier.width(12.dp)); Text(tip, color = Color.White)
+                                        Spacer(Modifier.width(12.dp))
+                                        Text(tip, color = Color.White)
                                     }
                                 }
                             }
